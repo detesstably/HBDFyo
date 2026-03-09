@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<title>HBD Fyo</title>
+<link rel="icon" href="pastel.png">
+<style>
+
+body{
+    margin:0;
+    background:#f4f4f4;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    font-family: 'Pixelify Sans', sans-serif;
+    font-size: 100px;
+}
+
+#game{
+    width:800px;
+    height:300px;
+    border:2px solid black;
+    position:relative;
+    overflow:hidden;
+}
+
+/* fondo */
+#fondo{
+    position:absolute;
+    width:100%;
+    height:100%;
+    left:0;
+    top:0;
+}
+
+/* dino */
+#dino{
+    width:100px;
+    position:absolute;
+    bottom:0;
+    left:50px;
+}
+
+/* obstaculos */
+.obstacle{
+    position:absolute;
+    bottom:0;
+    width:40px;
+}
+
+#score{
+    position:absolute;
+    top:10px;
+    right:10px;
+    font-size:20px;
+}
+
+#gameover{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+#cupon{
+    width:300px;
+    height:auto;
+}
+
+#gameUI{
+    width:800px;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    margin-bottom:10px;
+}
+
+#icons{
+    display:flex;
+    gap:10px;
+}
+
+#icons img{
+    width:40px;
+}
+
+#controlsText{
+    font-size:14px;
+    text-align:right;
+}
+
+#container{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+#espacio{
+    width:200px;
+    height:auto;
+}
+
+</style>
+
+</head>
+
+<body>
+
+    <div id="container">
+
+    <div id="gameUI">
+
+        <div id="icons">
+            <img id="espacio" src="espacio.png" style="width: 150px;">
+            <img src="r.png">
+        </div>
+
+        <div id="controlsText" style="font-size: large;">
+            Presiona ESPACIO para brincar<br>
+            Presiona R para reiniciar
+        </div>
+
+    </div>
+
+    <div id="game">
+        <img id="fondo" src="fondo.png">
+
+        <img id="dino" src="fyo.png">
+
+        <div id="score">0</div>
+
+        <div id="gameover">
+        <img id="cupon" src="cupon.png">
+    </div>
+
+</div>
+
+<script>
+
+const dino = document.getElementById("dino")
+const game = document.getElementById("game")
+const scoreText = document.getElementById("score")
+const gameover = document.getElementById("gameover")
+
+let obstacleTime = 2000
+let obstacleInterval
+
+let jumping = false
+let velocity = 20
+let gravity = 1.2
+let score = 0
+let obstacles = []
+let gameRunning = true
+
+function jump(){
+    if(!jumping){
+        velocity = 18
+        jumping = true
+    }
+}
+
+function createObstacle(){
+
+    const obstacle = document.createElement("img")
+
+    const images = [
+        "mango.png",
+        "chile.png"
+    ]
+
+    obstacle.src = images[Math.floor(Math.random() * images.length)]
+
+    obstacle.classList.add("obstacle")
+    obstacle.style.left = "800px"
+
+    game.appendChild(obstacle)
+    obstacles.push(obstacle)
+}
+
+function update(){
+
+    if(!gameRunning) return
+
+    if(jumping){
+
+        velocity -= gravity
+
+        let bottom = parseInt(window.getComputedStyle(dino).bottom)
+
+        bottom += velocity
+
+        if(bottom <= 0){
+            bottom = 0
+            jumping = false
+        }
+
+        dino.style.bottom = bottom + "px"
+    }
+
+    obstacles.forEach((obs,index)=>{
+
+        let left = parseInt(obs.style.left)
+
+        left -= 6
+        obs.style.left = left + "px"
+
+        const dinoRect = dino.getBoundingClientRect()
+        const obsRect = obs.getBoundingClientRect()
+
+        const dinoHitbox = {
+            left: dinoRect.left + 30,
+            right: dinoRect.right - 30,
+            top: dinoRect.top + 20,
+            bottom: dinoRect.bottom - 10
+        }
+
+        const obsHitbox = {
+            left: obsRect.left + 10,
+            right: obsRect.right - 10,
+            top: obsRect.top + 10,
+            bottom: obsRect.bottom
+        }
+
+        if(
+            dinoHitbox.right > obsHitbox.left &&
+            dinoHitbox.left < obsHitbox.right &&
+            dinoHitbox.bottom > obsHitbox.top
+        ){
+            endGame()
+        }
+
+        if(left < -80){
+            obs.remove()
+            obstacles.splice(index,1)
+        }
+
+    })
+
+    score++
+    scoreText.innerText = score
+}
+
+function endGame(){
+    gameRunning = false
+    gameover.style.display = "flex"
+}
+
+function reset(){
+
+    obstacles.forEach(o=>o.remove())
+    obstacles = []
+
+    score = 0
+    scoreText.innerText = score
+
+    gameRunning = true
+    gameover.style.display = "none"
+}
+
+document.addEventListener("keydown",e=>{
+
+    if(e.code === "Space") jump()
+
+    if(e.key === "r") reset()
+
+})
+
+setInterval(update,20)
+
+obstacleInterval = setInterval(createObstacle, obstacleTime)
+
+setInterval(()=>{
+
+    if(!gameRunning) return
+
+    if(obstacleTime > 600){
+        obstacleTime -= 200
+    }
+
+    clearInterval(obstacleInterval)
+
+    obstacleInterval = setInterval(createObstacle, obstacleTime)
+
+},10000)
+
+</script>
+
+</body>
+</html>
